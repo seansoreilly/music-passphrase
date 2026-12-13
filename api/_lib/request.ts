@@ -96,12 +96,21 @@ export function createRateLimiter({ limit = 10, windowMs = 60_000, maxKeys = 500
   };
 }
 
+function firstHeader(value: string | string[] | undefined): string | undefined {
+  return (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
+}
+
+/**
+ * Best-effort client IP for rate limiting. Prefers headers the platform sets itself
+ * (Vercel overwrites x-vercel-forwarded-for / x-real-ip). Falls back to the LAST
+ * x-forwarded-for entry, the one appended by the nearest proxy; the first entry is
+ * client-controlled and would let a caller dodge the limit by rotating a fake value.
+ */
 export function clientIp(headers: Record<string, string | string[] | undefined>): string {
-  const forwarded = headers['x-forwarded-for'];
-  const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const first = raw?.split(',')[0]?.trim();
-  const real = headers['x-real-ip'];
-  return first || (Array.isArray(real) ? real[0] : real) || 'unknown';
+  const platform = firstHeader(headers['x-vercel-forwarded-for'])?.split(',')[0]?.trim() || firstHeader(headers['x-real-ip']);
+  if (platform) return platform;
+  const parts = firstHeader(headers['x-forwarded-for'])?.split(',').map(p => p.trim()).filter(Boolean);
+  return parts?.[parts.length - 1] || 'unknown';
 }
 
 export const ALLOWED_ORIGINS: readonly string[] = [
