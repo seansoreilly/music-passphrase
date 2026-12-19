@@ -174,7 +174,7 @@ To work with Task Master:
 - Copy-to-clipboard functionality for generated passphrases
 - Vercel deployment configuration
 - Integration with Groq API for passphrase generation
-- Fallback to mock passphrase generation if API fails
+- Clear error state with retry if the API fails (no client-side fallback passphrases)
 - AI-powered project management with Task Master
 - Advanced development tooling integration
 
@@ -184,7 +184,7 @@ To work with Task Master:
 
 - **Method**: POST
 - **Model**: Mixtral-8x7B-32768 (via Groq)
-- **Fallback**: Mock generation on API failure
+- **Failure handling**: The UI shows an error and a Try again button; no passphrases are generated client-side
 
 **Request Format**:
 
