@@ -304,7 +304,7 @@ const Index = () => {
                   aria-valuetext={`${length} characters`}
                   className="w-full h-2 rounded-full appearance-none cursor-pointer bg-purple-100 accent-purple-400 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2"
                 />
-                <div className="flex justify-between text-xs text-purple-300">
+                <div className="flex justify-between text-xs text-purple-600">
                   <span>5</span>
                   <span>{MAX_PASSPHRASE_LENGTH}</span>
                 </div>
@@ -331,11 +331,11 @@ const Index = () => {
         {/* Results Section */}
         {editedPassphrases.length > 0 && (
           <div className="space-y-3" aria-live="polite">
-            <h2 className="text-sm font-medium text-purple-900/50 uppercase tracking-wider px-1">
+            <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider px-1">
               Your passphrases
             </h2>
             {resultSource === "mock" && (
-              <p className="text-xs text-orange-600/80 bg-orange-50 border border-orange-100 rounded-lg px-3 py-2">
+              <p className="text-xs text-orange-700 bg-orange-50 border border-orange-100 rounded-lg px-3 py-2">
                 Live generation unavailable — showing sample passphrases.
               </p>
             )}
@@ -362,18 +362,18 @@ const Index = () => {
                   <div className="flex items-center ml-3 gap-1">
                     <button
                       onClick={() => setEditingIndex(index)}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label="Edit passphrase"
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => copyToClipboard(passphrase, index)}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label={copiedIndex === index ? "Copied" : "Copy passphrase"}
                     >
                       {copiedIndex === index ? (
-                        <Check className="h-4 w-4 text-emerald-400" />
+                        <Check className="h-4 w-4 text-emerald-600" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
@@ -391,7 +391,7 @@ const Index = () => {
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-50 mb-4">
               <Loader2 className="h-5 w-5 text-purple-400 animate-spin" />
             </div>
-            <p className="text-purple-900/40 text-base">
+            <p className="text-purple-900/70 text-base">
               Generating your passphrases...
             </p>
           </div>
@@ -403,7 +403,7 @@ const Index = () => {
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-50 mb-4">
               <Sparkles className="h-5 w-5 text-purple-300" />
             </div>
-            <p className="text-purple-900/40 text-base">
+            <p className="text-purple-900/70 text-base">
               Enter an artist and generate your first passphrase
             </p>
           </div>
@@ -462,7 +462,7 @@ const Index = () => {
         </section>
 
         {/* Footer */}
-        <footer className="mt-12 text-center text-purple-900/30 text-xs">
+        <footer className="mt-12 text-center text-purple-900/70 text-xs">
           <DevelopmentBuildInfo />
           <BuildInfo />
           <p className="mt-1">
