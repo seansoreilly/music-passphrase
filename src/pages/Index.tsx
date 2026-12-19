@@ -270,7 +270,7 @@ const Index = () => {
                         track("toggle_option", { option_name: label.toLowerCase(), option_state: next });
                       }}
                       disabled={mutation.isPending}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                         isActive
                           ? activeClass
                           : "bg-gray-50 text-gray-600 hover:bg-gray-100"
@@ -362,14 +362,14 @@ const Index = () => {
                   <div className="flex items-center ml-3 gap-1">
                     <button
                       onClick={() => setEditingIndex(index)}
-                      className="p-2 rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label="Edit passphrase"
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => copyToClipboard(passphrase, index)}
-                      className="p-2 rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label={copiedIndex === index ? "Copied" : "Copy passphrase"}
                     >
                       {copiedIndex === index ? (
