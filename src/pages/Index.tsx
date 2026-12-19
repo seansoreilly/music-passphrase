@@ -11,7 +11,8 @@ import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
 import { AboutSections } from "@/components/AboutSections";
 import { track } from "@/lib/analytics";
-import { readStoredJSON, readStoredString } from "@/lib/storage";
+import { readStoredString } from "@/lib/storage";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 
 interface OptionPillConfig {
   key: "addNumber" | "addSpecialChar" | "includeSpaces";
@@ -44,21 +45,19 @@ const OPTION_PILLS: OptionPillConfig[] = [
 ];
 
 const Index = () => {
-  const [keywords, setKeywords] = useState(() =>
-    readStoredString("musicPassphrase_keywords", "")
-  );
-  const [addNumber, setAddNumber] = useState(() =>
-    readStoredJSON("musicPassphrase_addNumber", true)
-  );
-  const [addSpecialChar, setAddSpecialChar] = useState(() =>
-    readStoredJSON("musicPassphrase_addSpecialChar", true)
-  );
-  const [includeSpaces, setIncludeSpaces] = useState(() =>
-    readStoredJSON("musicPassphrase_includeSpaces", true)
-  );
-  const [length, setLength] = useState(() =>
-    readStoredJSON("musicPassphrase_length", 10)
-  );
+  // Stored as a raw string (not JSON) for compatibility with existing visitors' saved value.
+  const [keywords, setKeywords] = useState(() => readStoredString("musicPassphrase_keywords", ""));
+  useEffect(() => {
+    try {
+      localStorage.setItem("musicPassphrase_keywords", keywords);
+    } catch {
+      // Storage unavailable: keep working in memory.
+    }
+  }, [keywords]);
+  const [addNumber, setAddNumber] = usePersistedState("musicPassphrase_addNumber", true);
+  const [addSpecialChar, setAddSpecialChar] = usePersistedState("musicPassphrase_addSpecialChar", true);
+  const [includeSpaces, setIncludeSpaces] = usePersistedState("musicPassphrase_includeSpaces", true);
+  const [length, setLength] = usePersistedState("musicPassphrase_length", 10);
   const [editedPassphrases, setEditedPassphrases] = useState<string[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -96,27 +95,6 @@ const Index = () => {
       });
     },
   });
-
-  // Persist state to localStorage
-  useEffect(() => {
-    localStorage.setItem("musicPassphrase_keywords", keywords);
-    localStorage.setItem(
-      "musicPassphrase_addNumber",
-      JSON.stringify(addNumber)
-    );
-    localStorage.setItem(
-      "musicPassphrase_addSpecialChar",
-      JSON.stringify(addSpecialChar)
-    );
-    localStorage.setItem(
-      "musicPassphrase_includeSpaces",
-      JSON.stringify(includeSpaces)
-    );
-    localStorage.setItem(
-      "musicPassphrase_length",
-      JSON.stringify(length)
-    );
-  }, [keywords, addNumber, addSpecialChar, includeSpaces, length]);
 
   const handleGenerateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,7 +195,7 @@ const Index = () => {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-200 to-pink-200 mb-5 shadow-sm">
             <Music className="h-8 w-8 text-purple-500" />
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-400 via-pink-400 to-orange-300 bg-clip-text text-transparent mb-3">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent mb-3">
             Music Passphrase
           </h1>
           <p className="text-muted-foreground text-lg font-light max-w-md mx-auto">
@@ -245,7 +223,7 @@ const Index = () => {
                     onChange={(e) => setKeywords(e.target.value)}
                     maxLength={100}
                     placeholder="Taylor Swift, The Beatles..."
-                    className="h-14 pl-12 rounded-xl border-purple-200/60 bg-white/80 text-[1.15rem] focus:border-purple-300 focus:ring-purple-200 placeholder:text-purple-300/60"
+                    className="h-14 pl-12 rounded-xl border-purple-200/60 bg-white/80 text-[1.15rem] focus:border-purple-300 focus:ring-purple-200 placeholder:text-purple-900/70"
                     disabled={mutation.isPending}
                   />
                 </div>
@@ -285,7 +263,7 @@ const Index = () => {
                   <Label htmlFor="length" className="text-sm font-medium text-purple-900/70">
                     Length
                   </Label>
-                  <span className="text-sm font-semibold text-purple-500 tabular-nums">
+                  <span className="text-sm font-semibold text-purple-700 tabular-nums">
                     {length} characters
                   </span>
                 </div>
@@ -311,7 +289,7 @@ const Index = () => {
                 type="submit"
                 disabled={mutation.isPending}
                 aria-busy={mutation.isPending}
-                className="w-full h-14 text-base font-semibold rounded-xl bg-gradient-to-r from-purple-400 to-pink-400 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-200/40 transition-all duration-300 hover:shadow-xl hover:shadow-purple-300/40 hover:-translate-y-0.5"
+                className="w-full h-14 text-base font-semibold rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg shadow-purple-200/40 transition-all duration-300 hover:shadow-xl hover:shadow-purple-300/40 hover:-translate-y-0.5"
               >
                 {mutation.isPending ? (
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -339,7 +317,7 @@ const Index = () => {
             <Button
               type="button"
               onClick={submitGenerate}
-              className="min-h-[44px] px-6 rounded-xl bg-gradient-to-r from-purple-400 to-pink-400 hover:from-purple-500 hover:to-pink-500 text-white"
+              className="min-h-[44px] px-6 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
             >
               Try again
             </Button>
@@ -374,16 +352,18 @@ const Index = () => {
                   )}
                   <div className="flex items-center ml-3 gap-1">
                     <button
+                      type="button"
                       onClick={() => setEditingIndex(index)}
                       className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
-                      aria-label="Edit passphrase"
+                      aria-label={`Edit passphrase ${index + 1}`}
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => copyToClipboard(passphrase, index)}
                       className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
-                      aria-label={copiedIndex === index ? "Copied" : "Copy passphrase"}
+                      aria-label={copiedIndex === index ? `Copied passphrase ${index + 1}` : `Copy passphrase ${index + 1}`}
                     >
                       {copiedIndex === index ? (
                         <Check className="h-4 w-4 text-emerald-600" />
@@ -429,7 +409,7 @@ const Index = () => {
           <DevelopmentBuildInfo />
           <BuildInfo />
           <p className="mt-1">
-            Made with <span className="text-pink-300">&hearts;</span> by Music Passphrase
+            Made with <span className="text-pink-300" aria-hidden="true">&hearts;</span> by Music Passphrase
           </p>
           <SiteCredit className="mt-1" />
         </footer>
