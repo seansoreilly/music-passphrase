@@ -1,4 +1,4 @@
-import { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from './_vercel-types.js';
 import { allowedOrigin, clientIp, createRateLimiter, validateRequestBody } from './_lib/request.js';
 import { formatPassphrase, requestPhrases, targetPhraseLength } from './_lib/passphrase.js';
 
