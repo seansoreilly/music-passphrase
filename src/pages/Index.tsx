@@ -217,7 +217,7 @@ const Index = () => {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-200 to-pink-200 mb-5 shadow-sm">
             <Music className="h-8 w-8 text-purple-500" />
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-400 via-pink-400 to-orange-300 bg-clip-text text-transparent mb-3">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent mb-3">
             Music Passphrase
           </h1>
           <p className="text-muted-foreground text-lg font-light max-w-md mx-auto">
@@ -245,7 +245,7 @@ const Index = () => {
                     onChange={(e) => setKeywords(e.target.value)}
                     maxLength={100}
                     placeholder="Taylor Swift, The Beatles..."
-                    className="h-14 pl-12 rounded-xl border-purple-200/60 bg-white/80 text-[1.15rem] focus:border-purple-300 focus:ring-purple-200 placeholder:text-purple-300/60"
+                    className="h-14 pl-12 rounded-xl border-purple-200/60 bg-white/80 text-[1.15rem] focus:border-purple-300 focus:ring-purple-200 placeholder:text-purple-900/70"
                     disabled={mutation.isPending}
                   />
                 </div>
@@ -285,7 +285,7 @@ const Index = () => {
                   <Label htmlFor="length" className="text-sm font-medium text-purple-900/70">
                     Length
                   </Label>
-                  <span className="text-sm font-semibold text-purple-500 tabular-nums">
+                  <span className="text-sm font-semibold text-purple-700 tabular-nums">
                     {length} characters
                   </span>
                 </div>
@@ -311,7 +311,7 @@ const Index = () => {
                 type="submit"
                 disabled={mutation.isPending}
                 aria-busy={mutation.isPending}
-                className="w-full h-14 text-base font-semibold rounded-xl bg-gradient-to-r from-purple-400 to-pink-400 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-200/40 transition-all duration-300 hover:shadow-xl hover:shadow-purple-300/40 hover:-translate-y-0.5"
+                className="w-full h-14 text-base font-semibold rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg shadow-purple-200/40 transition-all duration-300 hover:shadow-xl hover:shadow-purple-300/40 hover:-translate-y-0.5"
               >
                 {mutation.isPending ? (
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -339,7 +339,7 @@ const Index = () => {
             <Button
               type="button"
               onClick={submitGenerate}
-              className="min-h-[44px] px-6 rounded-xl bg-gradient-to-r from-purple-400 to-pink-400 hover:from-purple-500 hover:to-pink-500 text-white"
+              className="min-h-[44px] px-6 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
             >
               Try again
             </Button>
