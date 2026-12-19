@@ -78,8 +78,8 @@ export interface FormatOptions {
 // crypto.randomInt is a CSPRNG and unbiased (rejection sampling internally).
 const cryptoRandomInt = (maxExclusive: number): number => randomInt(maxExclusive);
 
-/** `randomInt(n)` must return an integer in [0, n); injectable for tests. */
-export function formatPassphrase(phrase: string, opts: FormatOptions, randomInt: (maxExclusive: number) => number = cryptoRandomInt): string {
+/** `rand(n)` must return an integer in [0, n); injectable for tests. */
+export function formatPassphrase(phrase: string, opts: FormatOptions, rand: (maxExclusive: number) => number = cryptoRandomInt): string {
   let processed = phrase.trim();
   processed = processed.charAt(0).toUpperCase() + processed.slice(1).toLowerCase();
 
@@ -89,12 +89,12 @@ export function formatPassphrase(phrase: string, opts: FormatOptions, randomInt:
 
   let suffix = '';
   if (opts.addNumber) {
-    const randomNumber = randomInt(90) + 10; // 10-99
+    const randomNumber = rand(90) + 10; // 10-99
     suffix += opts.includeSpaces ? ` ${randomNumber}` : `${randomNumber}`;
   }
   if (opts.addSpecialChar) {
     const specialChars = ['!', '@', '#', '$', '%', '&', '*', '?'];
-    suffix += specialChars[randomInt(specialChars.length)];
+    suffix += specialChars[rand(specialChars.length)];
   }
 
   // Truncate base text to fit within charCount including suffix

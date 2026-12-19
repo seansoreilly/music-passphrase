@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { generatePassphrases } from "@/api/generate";
 import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
+import { AboutSections } from "@/components/AboutSections";
 import { track } from "@/lib/analytics";
 import { readStoredJSON, readStoredString } from "@/lib/storage";
 
@@ -165,6 +166,13 @@ const Index = () => {
     }
   };
 
+  const commitEdit = (value: string, index: number) => {
+    const next = [...editedPassphrases];
+    next[index] = value.trim();
+    setEditedPassphrases(next);
+    setEditingIndex(null);
+  };
+
   const handleEditSave = (value: string, index: number) => {
     if (value.trim() === "") {
       toast({
@@ -174,12 +182,7 @@ const Index = () => {
       });
       return;
     }
-
-    const newEditedPassphrases = [...editedPassphrases];
-    newEditedPassphrases[index] = value.trim();
-    setEditedPassphrases(newEditedPassphrases);
-    setEditingIndex(null);
-
+    commitEdit(value, index);
     toast({
       title: "Saved!",
       description: "Passphrase has been updated",
@@ -189,12 +192,8 @@ const Index = () => {
   // Blur commits a non-empty edit and otherwise reverts; unlike Enter it must
   // always leave edit mode, so an empty value never strands an open input.
   const handleEditBlur = (value: string, index: number) => {
-    if (value.trim() !== "") {
-      const newEditedPassphrases = [...editedPassphrases];
-      newEditedPassphrases[index] = value.trim();
-      setEditedPassphrases(newEditedPassphrases);
-    }
-    setEditingIndex(null);
+    if (value.trim() !== "") commitEdit(value, index);
+    else setEditingIndex(null);
   };
 
   const handleEditKeyDown = (
@@ -409,57 +408,7 @@ const Index = () => {
           </div>
         )}
 
-        {/* About content: gives search engines and first-time visitors real text to read */}
-        <section aria-labelledby="how-it-works" className="mt-12 space-y-4 text-purple-900/70">
-          <h2 id="how-it-works" className="font-display text-2xl font-semibold text-purple-900/80">
-            How the music passphrase generator works
-          </h2>
-          <ol className="list-decimal pl-5 space-y-2">
-            <li>Type an artist or band you love, such as Taylor Swift or The Beatles.</li>
-            <li>Choose whether to add numbers, symbols and spaces, and set a target length.</li>
-            <li>Generate a set of passphrases built from that artist's song titles, then edit or copy the one you like.</li>
-          </ol>
-        </section>
-
-        <section aria-labelledby="why-passphrases" className="mt-10 space-y-3 text-purple-900/70">
-          <h2 id="why-passphrases" className="font-display text-2xl font-semibold text-purple-900/80">
-            Why song-title passphrases are easy to remember
-          </h2>
-          <p>
-            A passphrase strings several words together instead of cramming symbols into a short password.
-            Length is what makes a password hard to guess, and a phrase you already know by heart is far
-            easier to recall than a random string. Adding a number and a symbol makes it harder still and
-            satisfies sites that require them.
-          </p>
-          <p>
-            For your most important accounts, use a different passphrase for every site and keep them in a
-            password manager.
-          </p>
-        </section>
-
-        <section aria-labelledby="faq" className="mt-10 space-y-4 text-purple-900/70">
-          <h2 id="faq" className="font-display text-2xl font-semibold text-purple-900/80">
-            Frequently asked questions
-          </h2>
-          <div>
-            <h3 className="font-medium text-purple-900/80">Is Music Passphrase free?</h3>
-            <p>Yes. It's free to use and there's no sign-up.</p>
-          </div>
-          <div>
-            <h3 className="font-medium text-purple-900/80">Do you store my passphrases?</h3>
-            <p>
-              No. Generated passphrases are shown in your browser and are not saved on our servers. Your
-              chosen artist and options are remembered in your browser's local storage so they're there next time.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-medium text-purple-900/80">What gets sent to the server?</h3>
-            <p>
-              Only the artist name and your options. They're sent to an AI model to find song titles, which
-              are then formatted into passphrases.
-            </p>
-          </div>
-        </section>
+        <AboutSections />
 
         {/* Footer */}
         <footer className="mt-12 text-center text-purple-900/70 text-xs">
