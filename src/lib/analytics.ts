@@ -20,7 +20,7 @@ export interface AnalyticsEvents {
     artist_count: number;
     with_numbers: boolean;
     with_symbols: boolean;
-    source: "api" | "mock";
+    source: "api";
   };
   generate_error: { error_type: "network" | "server" };
   copy_passphrase: { passphrase_index: number };

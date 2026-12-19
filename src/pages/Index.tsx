@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Copy, Check, Edit2, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
+import { Loader2, AlertCircle, Copy, Check, Edit2, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generatePassphrases } from "@/api/generate";
 import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
@@ -60,7 +60,6 @@ const Index = () => {
     readStoredJSON("musicPassphrase_length", 10)
   );
   const [editedPassphrases, setEditedPassphrases] = useState<string[]>([]);
-  const [resultSource, setResultSource] = useState<"api" | "mock" | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { toast } = useToast();
@@ -74,30 +73,24 @@ const Index = () => {
 
   const mutation = useMutation({
     mutationFn: generatePassphrases,
-    onSuccess: ({ passphrases, source }) => {
+    onSuccess: (passphrases) => {
       setEditedPassphrases(passphrases);
-      setResultSource(source);
       setEditingIndex(null);
-      if (source === "api") {
-        toast({
-          title: "Success!",
-          description: "Generated passphrases",
-        });
-      }
+      toast({
+        title: "Success!",
+        description: "Generated passphrases",
+      });
       track("generate_passphrase", {
         artist_count: keywords.split(",").length,
         with_numbers: addNumber,
         with_symbols: addSpecialChar,
-        source,
+        source: "api",
       });
     },
     onError: (error: Error) => {
       console.error("Error generating passphrases:", error);
-      toast({
-        title: "Error",
-        description: "Failed to generate passphrases. Please try again.",
-        variant: "destructive",
-      });
+      setEditedPassphrases([]);
+      setEditingIndex(null);
       track("generate_error", {
         error_type: error instanceof TypeError ? "network" : "server",
       });
@@ -136,6 +129,10 @@ const Index = () => {
       });
       return;
     }
+    submitGenerate();
+  };
+
+  const submitGenerate = () => {
     track("generate_start", { artist_count: keywords.split(",").length });
     mutation.mutate({
       keywords: keywords.trim(),
@@ -327,17 +324,34 @@ const Index = () => {
           </CardContent>
         </Card>
 
+        {/* Error State: never show or offer passphrases when generation failed */}
+        {mutation.isError && !mutation.isPending && (
+          <div
+            role="alert"
+            className="text-center py-10 px-4 rounded-2xl bg-orange-50 border border-orange-100"
+          >
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-orange-100 mb-4">
+              <AlertCircle className="h-5 w-5 text-orange-700" />
+            </div>
+            <p className="text-orange-900 text-base mb-4">
+              We couldn't generate passphrases right now. Please try again in a moment.
+            </p>
+            <Button
+              type="button"
+              onClick={submitGenerate}
+              className="min-h-[44px] px-6 rounded-xl bg-gradient-to-r from-purple-400 to-pink-400 hover:from-purple-500 hover:to-pink-500 text-white"
+            >
+              Try again
+            </Button>
+          </div>
+        )}
+
         {/* Results Section */}
-        {editedPassphrases.length > 0 && (
+        {!mutation.isError && editedPassphrases.length > 0 && (
           <div className="space-y-3" aria-live="polite">
             <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider px-1">
               Your passphrases
             </h2>
-            {resultSource === "mock" && (
-              <p className="text-xs text-orange-700 bg-orange-50 border border-orange-100 rounded-lg px-3 py-2">
-                Live generation unavailable — showing sample passphrases.
-              </p>
-            )}
             <ul className="space-y-3">
               {editedPassphrases.map((passphrase, index) => (
                 <li
@@ -397,7 +411,7 @@ const Index = () => {
         )}
 
         {/* Empty State */}
-        {editedPassphrases.length === 0 && !mutation.isPending && (
+        {editedPassphrases.length === 0 && !mutation.isPending && !mutation.isError && (
           <div className="text-center py-16">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-50 mb-4">
               <Sparkles className="h-5 w-5 text-purple-300" />
