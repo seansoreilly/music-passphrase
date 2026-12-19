@@ -11,7 +11,8 @@ import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
 import { AboutSections } from "@/components/AboutSections";
 import { track } from "@/lib/analytics";
-import { readStoredJSON, readStoredString } from "@/lib/storage";
+import { readStoredString } from "@/lib/storage";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 
 interface OptionPillConfig {
   key: "addNumber" | "addSpecialChar" | "includeSpaces";
@@ -44,21 +45,19 @@ const OPTION_PILLS: OptionPillConfig[] = [
 ];
 
 const Index = () => {
-  const [keywords, setKeywords] = useState(() =>
-    readStoredString("musicPassphrase_keywords", "")
-  );
-  const [addNumber, setAddNumber] = useState(() =>
-    readStoredJSON("musicPassphrase_addNumber", true)
-  );
-  const [addSpecialChar, setAddSpecialChar] = useState(() =>
-    readStoredJSON("musicPassphrase_addSpecialChar", true)
-  );
-  const [includeSpaces, setIncludeSpaces] = useState(() =>
-    readStoredJSON("musicPassphrase_includeSpaces", true)
-  );
-  const [length, setLength] = useState(() =>
-    readStoredJSON("musicPassphrase_length", 10)
-  );
+  // Stored as a raw string (not JSON) for compatibility with existing visitors' saved value.
+  const [keywords, setKeywords] = useState(() => readStoredString("musicPassphrase_keywords", ""));
+  useEffect(() => {
+    try {
+      localStorage.setItem("musicPassphrase_keywords", keywords);
+    } catch {
+      // Storage unavailable: keep working in memory.
+    }
+  }, [keywords]);
+  const [addNumber, setAddNumber] = usePersistedState("musicPassphrase_addNumber", true);
+  const [addSpecialChar, setAddSpecialChar] = usePersistedState("musicPassphrase_addSpecialChar", true);
+  const [includeSpaces, setIncludeSpaces] = usePersistedState("musicPassphrase_includeSpaces", true);
+  const [length, setLength] = usePersistedState("musicPassphrase_length", 10);
   const [editedPassphrases, setEditedPassphrases] = useState<string[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -96,27 +95,6 @@ const Index = () => {
       });
     },
   });
-
-  // Persist state to localStorage
-  useEffect(() => {
-    localStorage.setItem("musicPassphrase_keywords", keywords);
-    localStorage.setItem(
-      "musicPassphrase_addNumber",
-      JSON.stringify(addNumber)
-    );
-    localStorage.setItem(
-      "musicPassphrase_addSpecialChar",
-      JSON.stringify(addSpecialChar)
-    );
-    localStorage.setItem(
-      "musicPassphrase_includeSpaces",
-      JSON.stringify(includeSpaces)
-    );
-    localStorage.setItem(
-      "musicPassphrase_length",
-      JSON.stringify(length)
-    );
-  }, [keywords, addNumber, addSpecialChar, includeSpaces, length]);
 
   const handleGenerateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
