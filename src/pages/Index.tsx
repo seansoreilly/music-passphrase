@@ -408,9 +408,6 @@ const Index = () => {
         <footer className="mt-12 text-center text-purple-900/70 text-xs">
           <DevelopmentBuildInfo />
           <BuildInfo />
-          <p className="mt-1">
-            Made with <span className="text-pink-300" aria-hidden="true">&hearts;</span> by Music Passphrase
-          </p>
           <SiteCredit className="mt-1" />
         </footer>
       </div>
