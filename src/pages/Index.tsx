@@ -374,16 +374,18 @@ const Index = () => {
                   )}
                   <div className="flex items-center ml-3 gap-1">
                     <button
+                      type="button"
                       onClick={() => setEditingIndex(index)}
                       className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
-                      aria-label="Edit passphrase"
+                      aria-label={`Edit passphrase ${index + 1}`}
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => copyToClipboard(passphrase, index)}
                       className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
-                      aria-label={copiedIndex === index ? "Copied" : "Copy passphrase"}
+                      aria-label={copiedIndex === index ? `Copied passphrase ${index + 1}` : `Copy passphrase ${index + 1}`}
                     >
                       {copiedIndex === index ? (
                         <Check className="h-4 w-4 text-emerald-600" />
@@ -429,7 +431,7 @@ const Index = () => {
           <DevelopmentBuildInfo />
           <BuildInfo />
           <p className="mt-1">
-            Made with <span className="text-pink-300">&hearts;</span> by Music Passphrase
+            Made with <span className="text-pink-300" aria-hidden="true">&hearts;</span> by Music Passphrase
           </p>
           <SiteCredit className="mt-1" />
         </footer>
