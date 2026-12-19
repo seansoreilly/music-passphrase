@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { generatePassphrases } from "@/api/generate";
 import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
+import { AboutSections } from "@/components/AboutSections";
 import { track } from "@/lib/analytics";
 import { readStoredJSON, readStoredString } from "@/lib/storage";
 
@@ -165,6 +166,13 @@ const Index = () => {
     }
   };
 
+  const commitEdit = (value: string, index: number) => {
+    const next = [...editedPassphrases];
+    next[index] = value.trim();
+    setEditedPassphrases(next);
+    setEditingIndex(null);
+  };
+
   const handleEditSave = (value: string, index: number) => {
     if (value.trim() === "") {
       toast({
@@ -174,12 +182,7 @@ const Index = () => {
       });
       return;
     }
-
-    const newEditedPassphrases = [...editedPassphrases];
-    newEditedPassphrases[index] = value.trim();
-    setEditedPassphrases(newEditedPassphrases);
-    setEditingIndex(null);
-
+    commitEdit(value, index);
     toast({
       title: "Saved!",
       description: "Passphrase has been updated",
@@ -189,12 +192,8 @@ const Index = () => {
   // Blur commits a non-empty edit and otherwise reverts; unlike Enter it must
   // always leave edit mode, so an empty value never strands an open input.
   const handleEditBlur = (value: string, index: number) => {
-    if (value.trim() !== "") {
-      const newEditedPassphrases = [...editedPassphrases];
-      newEditedPassphrases[index] = value.trim();
-      setEditedPassphrases(newEditedPassphrases);
-    }
-    setEditingIndex(null);
+    if (value.trim() !== "") commitEdit(value, index);
+    else setEditingIndex(null);
   };
 
   const handleEditKeyDown = (
@@ -270,7 +269,7 @@ const Index = () => {
                         track("toggle_option", { option_name: label.toLowerCase(), option_state: next });
                       }}
                       disabled={mutation.isPending}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                         isActive
                           ? activeClass
                           : "bg-gray-50 text-gray-600 hover:bg-gray-100"
@@ -304,7 +303,7 @@ const Index = () => {
                   aria-valuetext={`${length} characters`}
                   className="w-full h-2 rounded-full appearance-none cursor-pointer bg-purple-100 accent-purple-400 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2"
                 />
-                <div className="flex justify-between text-xs text-purple-300">
+                <div className="flex justify-between text-xs text-purple-600">
                   <span>5</span>
                   <span>{MAX_PASSPHRASE_LENGTH}</span>
                 </div>
@@ -331,11 +330,11 @@ const Index = () => {
         {/* Results Section */}
         {editedPassphrases.length > 0 && (
           <div className="space-y-3" aria-live="polite">
-            <h2 className="text-sm font-medium text-purple-900/50 uppercase tracking-wider px-1">
+            <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider px-1">
               Your passphrases
             </h2>
             {resultSource === "mock" && (
-              <p className="text-xs text-orange-600/80 bg-orange-50 border border-orange-100 rounded-lg px-3 py-2">
+              <p className="text-xs text-orange-700 bg-orange-50 border border-orange-100 rounded-lg px-3 py-2">
                 Live generation unavailable — showing sample passphrases.
               </p>
             )}
@@ -362,18 +361,18 @@ const Index = () => {
                   <div className="flex items-center ml-3 gap-1">
                     <button
                       onClick={() => setEditingIndex(index)}
-                      className="p-2 rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label="Edit passphrase"
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => copyToClipboard(passphrase, index)}
-                      className="p-2 rounded-lg text-purple-400 hover:text-purple-500 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label={copiedIndex === index ? "Copied" : "Copy passphrase"}
                     >
                       {copiedIndex === index ? (
-                        <Check className="h-4 w-4 text-emerald-400" />
+                        <Check className="h-4 w-4 text-emerald-600" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
@@ -391,7 +390,7 @@ const Index = () => {
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-50 mb-4">
               <Loader2 className="h-5 w-5 text-purple-400 animate-spin" />
             </div>
-            <p className="text-purple-900/40 text-base">
+            <p className="text-purple-900/70 text-base">
               Generating your passphrases...
             </p>
           </div>
@@ -403,66 +402,16 @@ const Index = () => {
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-50 mb-4">
               <Sparkles className="h-5 w-5 text-purple-300" />
             </div>
-            <p className="text-purple-900/40 text-base">
+            <p className="text-purple-900/70 text-base">
               Enter an artist and generate your first passphrase
             </p>
           </div>
         )}
 
-        {/* About content: gives search engines and first-time visitors real text to read */}
-        <section aria-labelledby="how-it-works" className="mt-12 space-y-4 text-purple-900/70">
-          <h2 id="how-it-works" className="font-display text-2xl font-semibold text-purple-900/80">
-            How the music passphrase generator works
-          </h2>
-          <ol className="list-decimal pl-5 space-y-2">
-            <li>Type an artist or band you love, such as Taylor Swift or The Beatles.</li>
-            <li>Choose whether to add numbers, symbols and spaces, and set a target length.</li>
-            <li>Generate a set of passphrases built from that artist's song titles, then edit or copy the one you like.</li>
-          </ol>
-        </section>
-
-        <section aria-labelledby="why-passphrases" className="mt-10 space-y-3 text-purple-900/70">
-          <h2 id="why-passphrases" className="font-display text-2xl font-semibold text-purple-900/80">
-            Why song-title passphrases are easy to remember
-          </h2>
-          <p>
-            A passphrase strings several words together instead of cramming symbols into a short password.
-            Length is what makes a password hard to guess, and a phrase you already know by heart is far
-            easier to recall than a random string. Adding a number and a symbol makes it harder still and
-            satisfies sites that require them.
-          </p>
-          <p>
-            For your most important accounts, use a different passphrase for every site and keep them in a
-            password manager.
-          </p>
-        </section>
-
-        <section aria-labelledby="faq" className="mt-10 space-y-4 text-purple-900/70">
-          <h2 id="faq" className="font-display text-2xl font-semibold text-purple-900/80">
-            Frequently asked questions
-          </h2>
-          <div>
-            <h3 className="font-medium text-purple-900/80">Is Music Passphrase free?</h3>
-            <p>Yes. It's free to use and there's no sign-up.</p>
-          </div>
-          <div>
-            <h3 className="font-medium text-purple-900/80">Do you store my passphrases?</h3>
-            <p>
-              No. Generated passphrases are shown in your browser and are not saved on our servers. Your
-              chosen artist and options are remembered in your browser's local storage so they're there next time.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-medium text-purple-900/80">What gets sent to the server?</h3>
-            <p>
-              Only the artist name and your options. They're sent to an AI model to find song titles, which
-              are then formatted into passphrases.
-            </p>
-          </div>
-        </section>
+        <AboutSections />
 
         {/* Footer */}
-        <footer className="mt-12 text-center text-purple-900/30 text-xs">
+        <footer className="mt-12 text-center text-purple-900/70 text-xs">
           <DevelopmentBuildInfo />
           <BuildInfo />
           <p className="mt-1">
