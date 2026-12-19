@@ -13,7 +13,9 @@ const MAX_PHRASE_LENGTH = 80;
 
 export function buildPrompt(artist: string, charCount: number): string {
   const minChars = Math.max(charCount - 4, 1);
-  return `Generate 5 unique passphrases built from song titles by the artist "${artist}".
+  // Drop double quotes so the artist can't close the quoted name and inject instructions.
+  const safeArtist = artist.replace(/"/g, '');
+  return `Generate 5 unique passphrases built from song titles by the artist "${safeArtist}".
 
     LENGTH: Each passphrase must be between ${minChars} and ${charCount} characters long, counting letters and spaces. Aim for ${charCount}. Never exceed ${charCount}.
     - If one song title is too short, join titles (or runs of consecutive words from titles) from two or more different songs, separated by single spaces, until the length is reached.
@@ -76,8 +78,8 @@ export interface FormatOptions {
 // crypto.randomInt is a CSPRNG and unbiased (rejection sampling internally).
 const cryptoRandomInt = (maxExclusive: number): number => randomInt(maxExclusive);
 
-/** `randomInt(n)` must return an integer in [0, n); injectable for tests. */
-export function formatPassphrase(phrase: string, opts: FormatOptions, randomInt: (maxExclusive: number) => number = cryptoRandomInt): string {
+/** `rand(n)` must return an integer in [0, n); injectable for tests. */
+export function formatPassphrase(phrase: string, opts: FormatOptions, rand: (maxExclusive: number) => number = cryptoRandomInt): string {
   let processed = phrase.trim();
   processed = processed.charAt(0).toUpperCase() + processed.slice(1).toLowerCase();
 
@@ -87,12 +89,12 @@ export function formatPassphrase(phrase: string, opts: FormatOptions, randomInt:
 
   let suffix = '';
   if (opts.addNumber) {
-    const randomNumber = randomInt(90) + 10; // 10-99
+    const randomNumber = rand(90) + 10; // 10-99
     suffix += opts.includeSpaces ? ` ${randomNumber}` : `${randomNumber}`;
   }
   if (opts.addSpecialChar) {
     const specialChars = ['!', '@', '#', '$', '%', '&', '*', '?'];
-    suffix += specialChars[randomInt(specialChars.length)];
+    suffix += specialChars[rand(specialChars.length)];
   }
 
   // Truncate base text to fit within charCount including suffix
