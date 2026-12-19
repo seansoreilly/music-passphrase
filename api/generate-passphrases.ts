@@ -14,10 +14,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Enable CORS
   // No Allow-Credentials: it is invalid with a wildcard origin and this API uses no cookies.
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
+    'Content-Type'
   );
 
   if (req.method === 'OPTIONS') {
@@ -54,7 +54,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
-      return res.status(500).json({ error: 'OpenRouter API key not configured' });
+      console.error('OPENROUTER_API_KEY is not configured');
+      return res.status(500).json({ error: 'Failed to generate passphrases', success: false });
     }
 
     const formatOptions = { addNumber, addSpecialChar, includeSpaces, charCount };
