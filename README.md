@@ -2,7 +2,7 @@
 
 ## 📋 Project Overview
 
-**Music Passphrase** is a modern web application built to generate secure, memorable passphrases using AI technology. This project leverages the Groq API to create human-readable passphrases based on user-provided music artist names and keywords.
+**Music Passphrase** is a modern web application built to generate secure, memorable passphrases using AI technology. This project uses LLMs via the OpenRouter API to create human-readable passphrases, built from real song titles by the music artist the user enters.
 
 This project is enhanced with **Task Master AI** for intelligent project management and development workflow optimization.
 
@@ -12,6 +12,8 @@ This project is enhanced with **Task Master AI** for intelligent project managem
 - **Customization Options**:
   - Toggle to add numbers to passphrases.
   - Toggle to add special characters.
+  - Toggle to include spaces.
+  - Length slider (5 to 40 characters by default).
 - **Multiple Outputs**: Generates 5 passphrases per request.
 - **Copy to Clipboard**: One-click copying of generated passphrases.
 - **Responsive UI**: Modern, mobile-friendly interface.
@@ -20,15 +22,15 @@ This project is enhanced with **Task Master AI** for intelligent project managem
 
 ### Frontend Stack
 
-- **Framework**: React 18.3.1 with TypeScript
-- **Build Tool**: Vite 5.4.1
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite 6
 - **UI Components**: shadcn/ui with Radix UI primitives
-- **Styling**: Tailwind CSS 3.4.11
-- **Routing**: React Router DOM 6.26.2
-- **State Management**: React Hook Form + Zod validation
-- **HTTP Client**: TanStack React Query 5.56.2
-- **AI Integration**: Groq SDK
-- **Analytics**: Vercel Analytics
+- **Styling**: Tailwind CSS 3
+- **Routing**: React Router DOM 7
+- **State Management**: React state, with settings persisted in `localStorage`
+- **HTTP Client**: TanStack React Query 5
+- **AI Integration**: OpenRouter chat completions API (plain `fetch`)
+- **Analytics**: Vercel Analytics and Speed Insights, Google Analytics events
 - **Backend**: Vercel Serverless Functions
 
 ### Development Tools
@@ -50,7 +52,8 @@ music-passphrase/
 │   └── docs/                # Project documentation
 ├── src/
 │   ├── api/                 # API integration layer
-│   │   └── generate.ts      # Passphrase generation logic
+│   │   ├── generate.ts      # Client call to the backend endpoint
+│   │   └── health.ts        # Health status helper
 │   ├── components/
 │   │   └── ui/              # shadcn/ui components
 │   ├── hooks/               # Custom React hooks
@@ -61,7 +64,8 @@ music-passphrase/
 │   ├── App.tsx              # Main app component
 │   └── main.tsx             # Application entry point
 ├── api/                     # Vercel serverless functions
-│   └── generate-passphrases.ts # Backend API endpoint
+│   ├── generate-passphrases.ts # Backend API endpoint
+│   └── _lib/                # Request validation, prompt and formatting (with tests)
 ├── public/                  # Static assets
 ├── doc/                     # Project documentation
 ├── .vercel/                 # Vercel deployment configuration and cache
@@ -73,15 +77,15 @@ music-passphrase/
 ### Prerequisites
 
 - Node.js 18+ & npm (or yarn/pnpm)
-- A Groq API Key
+- An OpenRouter API key
 
 ### Environment Setup
 
-#### 1. Get a Groq API Key
+#### 1. Get an OpenRouter API Key
 
-- Go to [console.groq.com](https://console.groq.com)
+- Go to [openrouter.ai](https://openrouter.ai)
 - Sign up or log in
-- Navigate to the API Keys section
+- Navigate to the Keys section
 - Create a new API key and copy it
 
 #### 2. Configure Environment Variables
@@ -89,12 +93,8 @@ music-passphrase/
 Create a `.env` file in the project root:
 
 ```env
-# Groq API Configuration
-GROQ_API_KEY=your_groq_api_key_here
-VITE_GROQ_API_KEY=your_groq_api_key_here
-
-# Optional: Analytics
-VERCEL_ANALYTICS_ID=your_vercel_analytics_id
+# OpenRouter API Configuration (read by the serverless function only)
+OPENROUTER_API_KEY=your_openrouter_api_key_here
 
 # Optional: Maximum passphrase length (defaults to 40)
 MAX_PASSPHRASE_LENGTH=40
@@ -136,6 +136,8 @@ VITE_MAX_PASSPHRASE_LENGTH=40
 - `npm run build`: Builds the application for production
 - `npm run build:dev`: Builds the application in development mode
 - `npm run lint`: Lints the codebase using ESLint
+- `npm run typecheck`: Type-checks the app and Node configs
+- `npm test`: Runs the API unit tests (`api/_lib/*.test.ts`)
 - `npm run preview`: Serves the production build locally for preview
 
 ## 🤖 AI-Powered Development
@@ -173,7 +175,7 @@ To work with Task Master:
 - Toast notifications for user feedback
 - Copy-to-clipboard functionality for generated passphrases
 - Vercel deployment configuration
-- Integration with Groq API for passphrase generation
+- Integration with OpenRouter API for passphrase generation
 - Clear error state with retry if the API fails (no client-side fallback passphrases)
 - AI-powered project management with Task Master
 - Advanced development tooling integration
@@ -183,7 +185,7 @@ To work with Task Master:
 **Endpoint**: `/api/generate-passphrases`
 
 - **Method**: POST
-- **Model**: Mixtral-8x7B-32768 (via Groq)
+- **Models**: tried in order via OpenRouter, first usable response wins (see `MODELS` in `api/_lib/passphrase.ts`)
 - **Failure handling**: The UI shows an error and a Try again button; no passphrases are generated client-side
 
 **Request Format**:
@@ -192,7 +194,9 @@ To work with Task Master:
 {
   "keywords": "your music artist here",
   "addNumber": true,
-  "addSpecialChar": false
+  "addSpecialChar": false,
+  "includeSpaces": true,
+  "length": 10
 }
 ```
 
@@ -213,7 +217,7 @@ To work with Task Master:
 
 This project is optimized for deployment on Vercel:
 
-1. **Environment Variables**: Set your `GROQ_API_KEY` in Vercel project settings
+1. **Environment Variables**: Set your `OPENROUTER_API_KEY` in Vercel project settings
 2. **Automatic Deployment**: Connected to GitHub for automatic deployments
 3. **Build Configuration**:
    - Build Command: `npm run build`
@@ -244,7 +248,6 @@ This project is optimized for deployment on Vercel:
    - API rate limiting and caching
 
 4. **Development Tools**:
-   - Automated testing suite
    - Performance monitoring
    - Advanced analytics integration
 
