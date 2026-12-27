@@ -30,7 +30,7 @@ This project is enhanced with **Task Master AI** for intelligent project managem
 - **State Management**: React state, with settings persisted in `localStorage`
 - **HTTP Client**: TanStack React Query 5
 - **AI Integration**: OpenRouter chat completions API (plain `fetch`)
-- **Analytics**: Vercel Analytics and Speed Insights, Google Analytics events
+- **Analytics**: Google Analytics events, Vercel Speed Insights
 - **Backend**: Vercel Serverless Functions
 
 ### Development Tools
