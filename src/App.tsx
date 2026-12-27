@@ -9,9 +9,6 @@ import Index from "./pages/Index";
 // chunks so the initial bundle only has to parse/execute what the landing
 // page actually needs.
 const NotFound = lazy(() => import("./pages/NotFound"));
-const Analytics = lazy(() =>
-  import("@vercel/analytics/react").then((m) => ({ default: m.Analytics }))
-);
 const SpeedInsights = lazy(() =>
   import("@vercel/speed-insights/react").then((m) => ({ default: m.SpeedInsights }))
 );
@@ -37,7 +34,6 @@ const App = () => (
         </Routes>
       </BrowserRouter>
       <Suspense fallback={null}>
-        <Analytics />
         <SpeedInsights />
       </Suspense>
     </TooltipProvider>
