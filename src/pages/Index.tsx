@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, AlertCircle, Copy, Check, Edit2, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
+import { Loader2, AlertCircle, Copy, Check, Edit2, Eye, EyeOff, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generatePassphrases } from "@/api/generate";
 import { appendWords, clampWordCount, MAX_RANDOM_WORDS, pickWords } from "@/lib/random-words";
@@ -97,6 +97,20 @@ const Index = () => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { toast } = useToast();
+  const [storedHidden, setHidden] = usePersistedState("musicPassphrase_hidden", false);
+  const hidden = storedHidden === true;
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  const clearCopied = () => {
+    clearTimeout(copiedTimer.current);
+    setCopiedIndex(null);
+  };
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+
+  const toggleHidden = () => {
+    setEditingIndex(null);
+    setHidden(!hidden);
+  };
 
   const optionValues = { addNumber, addSpecialChar, includeSpaces };
   const optionSetters = {
@@ -111,6 +125,7 @@ const Index = () => {
       setEditedPassphrases(passphrases.map((value) => ({ value, edited: false })));
       setRandomBits(randomBits);
       setEditingIndex(null);
+      clearCopied();
       toast({
         title: "Success!",
         description: "Generated passphrases",
@@ -126,6 +141,7 @@ const Index = () => {
       console.error("Error generating passphrases:", error);
       setEditedPassphrases([]);
       setEditingIndex(null);
+      clearCopied();
       track("generate_error", {
         error_type: error instanceof TypeError ? "network" : "server",
       });
@@ -161,12 +177,9 @@ const Index = () => {
   const copyToClipboard = async (text: string, index: number) => {
     try {
       await navigator.clipboard.writeText(text);
+      clearCopied();
       setCopiedIndex(index);
-      setTimeout(() => setCopiedIndex(null), 2000);
-      toast({
-        title: "Copied!",
-        description: "Passphrase copied to clipboard",
-      });
+      copiedTimer.current = setTimeout(() => setCopiedIndex(null), 4000);
       track("copy_passphrase", { passphrase_index: index });
     } catch (error) {
       console.error("Failed to copy:", error);
@@ -390,16 +403,28 @@ const Index = () => {
 
         {/* Results Section */}
         {!mutation.isError && editedPassphrases.length > 0 && (
-          <div className="space-y-3" aria-live="polite">
-            <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider px-1">
-              Your passphrases
-            </h2>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3 px-1">
+              <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider">
+                Your passphrases
+              </h2>
+              <button
+                type="button"
+                onClick={toggleHidden}
+                className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg text-sm font-medium text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+              >
+                {hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                {hidden ? "Show passphrases" : "Hide passphrases"}
+              </button>
+            </div>
             <StrengthNote bits={randomBits} />
             <ul className="space-y-3">
               {editedPassphrases.map(({ value: passphrase, edited }, index) => (
                 <li
                   key={index}
-                  className="passphrase-row flex items-center p-4 bg-white/60 backdrop-blur-sm rounded-xl border border-purple-100/40 shadow-sm"
+                  className={`passphrase-row flex items-center p-4 bg-white/60 backdrop-blur-sm rounded-xl border shadow-sm ${
+                    copiedIndex === index ? "border-emerald-600" : "border-purple-100/40"
+                  }`}
                 >
                   {editingIndex === index ? (
                     <Input
@@ -413,7 +438,15 @@ const Index = () => {
                   ) : (
                     <div className="flex-grow min-w-0">
                       <p className="text-purple-900/80 font-mono text-base sm:text-lg [overflow-wrap:anywhere] leading-relaxed">
-                        {passphrase}
+                        {hidden ? (
+                          <>
+                            {/* Same length for every row, so the mask gives nothing away. */}
+                            <span aria-hidden="true">••••••••••••</span>
+                            <span className="sr-only">Passphrase {index + 1} hidden</span>
+                          </>
+                        ) : (
+                          passphrase
+                        )}
                       </p>
                       {edited && (
                         <p className="text-xs text-orange-900">Edited by you: no strength estimate.</p>
@@ -424,7 +457,8 @@ const Index = () => {
                     <button
                       type="button"
                       onClick={() => setEditingIndex(index)}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      disabled={hidden}
+                      className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label={`Edit passphrase ${index + 1}`}
                     >
                       <Edit2 className="h-4 w-4" />
@@ -447,6 +481,11 @@ const Index = () => {
             </ul>
           </div>
         )}
+
+        {/* Always mounted so screen readers announce changes to it. */}
+        <p role="status" data-testid="copy-status" className="mt-3 min-h-[1.25rem] text-center text-sm font-medium text-purple-900">
+          {copiedIndex !== null && `Passphrase ${copiedIndex + 1} copied to clipboard.`}
+        </p>
 
         {/* Loading State */}
         {mutation.isPending && editedPassphrases.length === 0 && (

@@ -129,4 +129,33 @@ describe("main page", () => {
     await user.type(screen.getByRole("textbox", { name: "Edit passphrase 1" }), "x{Enter}");
     expect(screen.getByText("Edited by you: no strength estimate.")).toBeTruthy();
   });
+
+  it("announces which passphrase was copied", async () => {
+    const { user } = setup(ok);
+    await generate(user);
+    const status = screen.getByTestId("copy-status");
+    expect(status.getAttribute("role")).toBe("status");
+    await user.click(await screen.findByRole("button", { name: "Copy passphrase 1" }));
+    expect(status.textContent).toBe("Passphrase 1 copied to clipboard.");
+    await user.click(screen.getByRole("button", { name: "Copy passphrase 2" }));
+    expect(status.textContent).toBe("Passphrase 2 copied to clipboard.");
+    await generateAgain(user);
+    await screen.findByRole("button", { name: "Copy passphrase 2" });
+    expect(status.textContent).toBe("");
+  });
+
+  it("hides passphrases from the page, still copies them, and remembers the choice", async () => {
+    const { user } = setup(ok);
+    await generate(user);
+    await user.click(await screen.findByRole("button", { name: "Hide passphrases" }));
+
+    for (const phrase of PHRASES) expect(document.body.innerHTML).not.toContain(phrase);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Edit passphrase 1" }).disabled).toBe(true);
+    expect(localStorage.getItem("musicPassphrase_hidden")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Copy passphrase 1" }));
+    expect(await navigator.clipboard.readText()).toBe(PHRASES[0]);
+
+    await user.click(screen.getByRole("button", { name: "Show passphrases" }));
+    expect(screen.getByText(PHRASES[0])).toBeTruthy();
+  });
 });
