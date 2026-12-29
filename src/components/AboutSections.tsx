@@ -47,8 +47,23 @@ export function AboutSections(): JSX.Element {
         <div>
           <h3 className="font-medium text-purple-900/80">What gets sent to the server?</h3>
           <p>
-            Only the artist name and your options. They're sent to an AI model to find song titles, which
-            are then formatted into passphrases.
+            The artist name and your options. The artist name goes to an AI model to find song titles,
+            which are then formatted into passphrases. Random words are added afterwards in your
+            browser and are never sent anywhere.
+          </p>
+        </div>
+        <div>
+          <h3 className="font-medium text-purple-900/80">Where do the random words come from?</h3>
+          <p>
+            Your browser's secure random number generator picks them from the{" "}
+            <a className="underline" href="https://www.eff.org/dice">
+              EFF large wordlist
+            </a>{" "}
+            of 7,776 words, by the Electronic Frontier Foundation, used under{" "}
+            <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </a>{" "}
+            (dice numbers removed).
           </p>
         </div>
       </section>

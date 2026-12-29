@@ -5,6 +5,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import Index from "./Index";
+import { WORDS } from "@/lib/eff-wordlist";
 
 const PHRASES = ["Fake phrase one 11!", "Fake phrase two 22?"];
 
@@ -22,6 +23,10 @@ function setup(...responses: Array<() => Response>): { user: UserEvent; fetchMoc
     </QueryClientProvider>
   );
   return { user, fetchMock };
+}
+
+async function generateAgain(user: UserEvent): Promise<void> {
+  await user.click(screen.getByRole("button", { name: "Generate Passphrases" }));
 }
 
 async function generate(user: UserEvent): Promise<void> {
@@ -69,5 +74,35 @@ describe("main page", () => {
       expect(stored).not.toContain(phrase);
       expect(logged).not.toContain(phrase);
     }
+  });
+
+  it("adds the chosen number of random words in the browser only", async () => {
+    const { user, fetchMock } = setup(ok);
+    await user.selectOptions(screen.getByLabelText("Add random words"), "2");
+    await generate(user);
+
+    const rows = await screen.findAllByText(/^Fake phrase (one 11!|two 22\?) [a-z-]+ [a-z-]+$/);
+    expect(rows).toHaveLength(2);
+    const added = rows.flatMap((row) => (row.textContent ?? "").split(" ").slice(-2));
+    expect(added.every((word) => WORDS.includes(word))).toBe(true);
+
+    const sent = String(fetchMock.mock.calls[0][1]?.body);
+    expect(Object.keys(JSON.parse(sent))).toEqual(["keywords", "addNumber", "addSpecialChar", "includeSpaces", "length"]);
+    const stored = JSON.stringify({ ...localStorage });
+    for (const row of rows) expect(stored).not.toContain(row.textContent);
+    expect(localStorage.getItem("musicPassphrase_randomWords")).toBe("2");
+  });
+
+  it("adds nothing when random words is 0, and clamps a tampered stored value", async () => {
+    localStorage.setItem("musicPassphrase_randomWords", "99");
+    const { user } = setup(ok, ok);
+    const select = screen.getByLabelText<HTMLSelectElement>("Add random words");
+    expect(select.value).toBe("4");
+
+    await user.selectOptions(select, "0");
+    await generate(user);
+    expect(await screen.findByText(PHRASES[0])).toBeTruthy();
+    await generateAgain(user);
+    expect(await screen.findByText(PHRASES[1])).toBeTruthy();
   });
 });

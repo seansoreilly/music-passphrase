@@ -14,6 +14,7 @@ This project is enhanced with **Task Master AI** for intelligent project managem
   - Toggle to add special characters.
   - Toggle to include spaces.
   - Length slider (5 to 40 characters by default).
+  - 0 to 4 random words, picked in the browser with `crypto.getRandomValues` from the [EFF large wordlist](https://www.eff.org/dice) (7,776 words, by the Electronic Frontier Foundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and added after the artist part, on top of the length.
 - **Multiple Outputs**: Generates 5 passphrases per request.
 - **Copy to Clipboard**: One-click copying of generated passphrases.
 - **Responsive UI**: Modern, mobile-friendly interface.

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, AlertCircle, Copy, Check, Edit2, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generatePassphrases } from "@/api/generate";
+import { appendWords, clampWordCount, MAX_RANDOM_WORDS, pickWords } from "@/lib/random-words";
 import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
 import { AboutSections } from "@/components/AboutSections";
@@ -44,6 +45,21 @@ const OPTION_PILLS: OptionPillConfig[] = [
   },
 ];
 
+type GenerateVariables = Parameters<typeof generatePassphrases>[0] & { randomWords: number };
+
+/** Random words are added here, in the browser, so the server never sees them. */
+const generateWithRandomWords = async ({ randomWords, ...request }: GenerateVariables): Promise<string[]> => {
+  const [phrases, wordList] = await Promise.all([
+    generatePassphrases(request),
+    // Loaded only when wanted. A failed load fails the whole request.
+    randomWords > 0 ? import("@/lib/eff-wordlist") : null,
+  ]);
+  if (!wordList) return phrases;
+  return phrases.map((phrase) =>
+    appendWords(phrase, pickWords(wordList.WORDS, randomWords), request.includeSpaces)
+  );
+};
+
 const Index = () => {
   // Stored as a raw string (not JSON) for compatibility with existing visitors' saved value.
   const [keywords, setKeywords] = useState(() => readStoredString("musicPassphrase_keywords", ""));
@@ -58,6 +74,8 @@ const Index = () => {
   const [addSpecialChar, setAddSpecialChar] = usePersistedState("musicPassphrase_addSpecialChar", true);
   const [includeSpaces, setIncludeSpaces] = usePersistedState("musicPassphrase_includeSpaces", true);
   const [length, setLength] = usePersistedState("musicPassphrase_length", 10);
+  const [storedRandomWords, setRandomWords] = usePersistedState("musicPassphrase_randomWords", 0);
+  const randomWords = clampWordCount(storedRandomWords);
   const [editedPassphrases, setEditedPassphrases] = useState<string[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -71,7 +89,7 @@ const Index = () => {
   };
 
   const mutation = useMutation({
-    mutationFn: generatePassphrases,
+    mutationFn: generateWithRandomWords,
     onSuccess: (passphrases) => {
       setEditedPassphrases(passphrases);
       setEditingIndex(null);
@@ -118,6 +136,7 @@ const Index = () => {
       addSpecialChar,
       includeSpaces,
       length,
+      randomWords,
     });
   };
 
@@ -284,6 +303,32 @@ const Index = () => {
                 </div>
               </div>
 
+              {/* Random Words */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="randomWords" className="text-sm font-medium text-purple-900/70">
+                    Add random words
+                  </Label>
+                  <select
+                    id="randomWords"
+                    value={randomWords}
+                    onChange={(e) => setRandomWords(clampWordCount(Number(e.target.value)))}
+                    disabled={mutation.isPending}
+                    aria-describedby="randomWords-help"
+                    className="h-11 min-w-[5rem] rounded-xl border border-purple-200/60 bg-white/80 px-3 text-base text-purple-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 disabled:opacity-50"
+                  >
+                    {Array.from({ length: MAX_RANDOM_WORDS + 1 }, (_, count) => (
+                      <option key={count} value={count}>
+                        {count}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p id="randomWords-help" className="text-xs text-purple-900/70">
+                  Chosen in your browser, never sent to us, and added on top of the length above.
+                </p>
+              </div>
+
               {/* Generate Button */}
               <Button
                 type="submit"
@@ -346,7 +391,7 @@ const Index = () => {
                       className="flex-grow bg-white/80 rounded-lg border-purple-200"
                     />
                   ) : (
-                    <p className="flex-grow text-purple-900/80 font-mono text-base sm:text-lg break-all leading-relaxed">
+                    <p className="flex-grow min-w-0 text-purple-900/80 font-mono text-base sm:text-lg [overflow-wrap:anywhere] leading-relaxed">
                       {passphrase}
                     </p>
                   )}
