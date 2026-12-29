@@ -105,4 +105,28 @@ describe("main page", () => {
     await generateAgain(user);
     expect(await screen.findByText(PHRASES[1])).toBeTruthy();
   });
+
+  it("estimates only the random parts and suggests words when low", async () => {
+    const { user } = setup(ok, ok);
+    await generate(user);
+    expect(await screen.findByText(/about 9 bits, which is low\. Add random words/)).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText("Add random words"), "4");
+    // The note describes what is on screen, not the new setting.
+    expect(screen.getByText(/about 9 bits/)).toBeTruthy();
+    await generateAgain(user);
+    expect(await screen.findByText(/about 61 bits\. Use one only where sign-in attempts are limited/)).toBeTruthy();
+  });
+
+  it("drops the estimate for a passphrase edited by hand", async () => {
+    const { user } = setup(ok);
+    await generate(user);
+    await user.click(await screen.findByRole("button", { name: "Edit passphrase 1" }));
+    await user.keyboard("{Enter}");
+    expect(screen.queryByText(/Edited by you/)).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Edit passphrase 1" }));
+    await user.type(screen.getByRole("textbox", { name: "Edit passphrase 1" }), "x{Enter}");
+    expect(screen.getByText("Edited by you: no strength estimate.")).toBeTruthy();
+  });
 });

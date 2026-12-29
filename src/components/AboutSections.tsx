@@ -8,7 +8,7 @@ export function AboutSections(): JSX.Element {
         </h2>
         <ol className="list-decimal pl-5 space-y-2">
           <li>Type an artist or band you love, such as Taylor Swift or The Beatles.</li>
-          <li>Choose whether to add numbers, symbols and spaces, and set a target length.</li>
+          <li>Choose whether to add numbers, symbols, spaces and random words, and set a target length.</li>
           <li>Generate a set of passphrases built from that artist's song titles, then edit or copy the one you like.</li>
         </ol>
       </section>
@@ -18,14 +18,15 @@ export function AboutSections(): JSX.Element {
           Why song-title passphrases are easy to remember
         </h2>
         <p>
-          A passphrase strings several words together instead of cramming symbols into a short password.
-          Length is what makes a password hard to guess, and a phrase you already know by heart is far
-          easier to recall than a random string. Adding a number and a symbol makes it harder still and
-          satisfies sites that require them.
+          A phrase you already know is far easier to recall than a string of random characters. That
+          familiarity is also a weakness: song titles are public, so someone who knows or guesses your
+          artist can try them. Length alone does not make a song-title phrase hard to guess.
         </p>
         <p>
-          For your most important accounts, use a different passphrase for every site and keep them in a
-          password manager.
+          Strength comes from the parts chosen at random. Each random word adds about 12.9 bits, the
+          two-digit number about 6.5 and the symbol 3. Add random words, use a different passphrase for
+          every site and keep them in a password manager. For the password manager itself, use at least
+          6 random words from a dedicated generator.
         </p>
       </section>
 

@@ -11,6 +11,8 @@ import { appendWords, clampWordCount, MAX_RANDOM_WORDS, pickWords } from "@/lib/
 import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
 import { AboutSections } from "@/components/AboutSections";
+import { StrengthNote } from "@/components/StrengthNote";
+import { estimateRandomBits } from "@/lib/strength";
 import { track } from "@/lib/analytics";
 import { readStoredString } from "@/lib/storage";
 import { usePersistedState } from "@/hooks/use-persisted-state";
@@ -47,17 +49,30 @@ const OPTION_PILLS: OptionPillConfig[] = [
 
 type GenerateVariables = Parameters<typeof generatePassphrases>[0] & { randomWords: number };
 
+interface PassphraseRow {
+  value: string;
+  /** A hand-edited passphrase is no longer covered by the strength estimate. */
+  edited: boolean;
+}
+
+interface GenerationResult {
+  passphrases: string[];
+  randomBits: number;
+}
+
 /** Random words are added here, in the browser, so the server never sees them. */
-const generateWithRandomWords = async ({ randomWords, ...request }: GenerateVariables): Promise<string[]> => {
+const generateWithRandomWords = async ({ randomWords, ...request }: GenerateVariables): Promise<GenerationResult> => {
   const [phrases, wordList] = await Promise.all([
     generatePassphrases(request),
     // Loaded only when wanted. A failed load fails the whole request.
     randomWords > 0 ? import("@/lib/eff-wordlist") : null,
   ]);
-  if (!wordList) return phrases;
-  return phrases.map((phrase) =>
-    appendWords(phrase, pickWords(wordList.WORDS, randomWords), request.includeSpaces)
-  );
+  const passphrases = wordList
+    ? phrases.map((phrase) =>
+        appendWords(phrase, pickWords(wordList.WORDS, randomWords), request.includeSpaces)
+      )
+    : phrases;
+  return { passphrases, randomBits: estimateRandomBits({ ...request, randomWords }) };
 };
 
 const Index = () => {
@@ -76,7 +91,9 @@ const Index = () => {
   const [length, setLength] = usePersistedState("musicPassphrase_length", 10);
   const [storedRandomWords, setRandomWords] = usePersistedState("musicPassphrase_randomWords", 0);
   const randomWords = clampWordCount(storedRandomWords);
-  const [editedPassphrases, setEditedPassphrases] = useState<string[]>([]);
+  const [editedPassphrases, setEditedPassphrases] = useState<PassphraseRow[]>([]);
+  // Estimate for the options used to generate what is on screen, not the current ones.
+  const [randomBits, setRandomBits] = useState(0);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { toast } = useToast();
@@ -90,8 +107,9 @@ const Index = () => {
 
   const mutation = useMutation({
     mutationFn: generateWithRandomWords,
-    onSuccess: (passphrases) => {
-      setEditedPassphrases(passphrases);
+    onSuccess: ({ passphrases, randomBits }) => {
+      setEditedPassphrases(passphrases.map((value) => ({ value, edited: false })));
+      setRandomBits(randomBits);
       setEditingIndex(null);
       toast({
         title: "Success!",
@@ -162,7 +180,8 @@ const Index = () => {
 
   const commitEdit = (value: string, index: number) => {
     const next = [...editedPassphrases];
-    next[index] = value.trim();
+    const trimmed = value.trim();
+    next[index] = { value: trimmed, edited: next[index].edited || trimmed !== next[index].value };
     setEditedPassphrases(next);
     setEditingIndex(null);
   };
@@ -218,7 +237,7 @@ const Index = () => {
             Music Passphrase
           </h1>
           <p className="text-muted-foreground text-lg font-light max-w-md mx-auto">
-            A free passphrase generator that turns your favorite artists into secure, memorable passphrases
+            A free passphrase generator that builds memorable passphrases from your favorite artists
           </p>
         </div>
 
@@ -375,8 +394,9 @@ const Index = () => {
             <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider px-1">
               Your passphrases
             </h2>
+            <StrengthNote bits={randomBits} />
             <ul className="space-y-3">
-              {editedPassphrases.map((passphrase, index) => (
+              {editedPassphrases.map(({ value: passphrase, edited }, index) => (
                 <li
                   key={index}
                   className="passphrase-row flex items-center p-4 bg-white/60 backdrop-blur-sm rounded-xl border border-purple-100/40 shadow-sm"
@@ -391,9 +411,14 @@ const Index = () => {
                       className="flex-grow bg-white/80 rounded-lg border-purple-200"
                     />
                   ) : (
-                    <p className="flex-grow min-w-0 text-purple-900/80 font-mono text-base sm:text-lg [overflow-wrap:anywhere] leading-relaxed">
-                      {passphrase}
-                    </p>
+                    <div className="flex-grow min-w-0">
+                      <p className="text-purple-900/80 font-mono text-base sm:text-lg [overflow-wrap:anywhere] leading-relaxed">
+                        {passphrase}
+                      </p>
+                      {edited && (
+                        <p className="text-xs text-orange-900">Edited by you: no strength estimate.</p>
+                      )}
+                    </div>
                   )}
                   <div className="flex items-center ml-3 gap-1">
                     <button
