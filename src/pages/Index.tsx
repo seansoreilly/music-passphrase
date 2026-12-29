@@ -1,15 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, AlertCircle, Copy, Check, Edit2, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
+import { Loader2, AlertCircle, Copy, Check, Edit2, Eye, EyeOff, Music, Sparkles, Hash, AtSign, Space, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generatePassphrases } from "@/api/generate";
+import { appendWords, clampWordCount, MAX_RANDOM_WORDS, pickWords } from "@/lib/random-words";
 import { BuildInfo, DevelopmentBuildInfo } from "@/components/BuildInfo";
 import { SiteCredit } from "@/components/SiteCredit";
 import { AboutSections } from "@/components/AboutSections";
+import { StrengthNote } from "@/components/StrengthNote";
+import { estimateRandomBits } from "@/lib/strength";
 import { track } from "@/lib/analytics";
 import { readStoredString } from "@/lib/storage";
 import { usePersistedState } from "@/hooks/use-persisted-state";
@@ -44,6 +47,34 @@ const OPTION_PILLS: OptionPillConfig[] = [
   },
 ];
 
+type GenerateVariables = Parameters<typeof generatePassphrases>[0] & { randomWords: number };
+
+interface PassphraseRow {
+  value: string;
+  /** A hand-edited passphrase is no longer covered by the strength estimate. */
+  edited: boolean;
+}
+
+interface GenerationResult {
+  passphrases: string[];
+  randomBits: number;
+}
+
+/** Random words are added here, in the browser, so the server never sees them. */
+const generateWithRandomWords = async ({ randomWords, ...request }: GenerateVariables): Promise<GenerationResult> => {
+  const [phrases, wordList] = await Promise.all([
+    generatePassphrases(request),
+    // Loaded only when wanted. A failed load fails the whole request.
+    randomWords > 0 ? import("@/lib/eff-wordlist") : null,
+  ]);
+  const passphrases = wordList
+    ? phrases.map((phrase) =>
+        appendWords(phrase, pickWords(wordList.WORDS, randomWords), request.includeSpaces)
+      )
+    : phrases;
+  return { passphrases, randomBits: estimateRandomBits({ ...request, randomWords }) };
+};
+
 const Index = () => {
   // Stored as a raw string (not JSON) for compatibility with existing visitors' saved value.
   const [keywords, setKeywords] = useState(() => readStoredString("musicPassphrase_keywords", ""));
@@ -58,10 +89,28 @@ const Index = () => {
   const [addSpecialChar, setAddSpecialChar] = usePersistedState("musicPassphrase_addSpecialChar", true);
   const [includeSpaces, setIncludeSpaces] = usePersistedState("musicPassphrase_includeSpaces", true);
   const [length, setLength] = usePersistedState("musicPassphrase_length", 10);
-  const [editedPassphrases, setEditedPassphrases] = useState<string[]>([]);
+  const [storedRandomWords, setRandomWords] = usePersistedState("musicPassphrase_randomWords", 0);
+  const randomWords = clampWordCount(storedRandomWords);
+  const [editedPassphrases, setEditedPassphrases] = useState<PassphraseRow[]>([]);
+  // Estimate for the options used to generate what is on screen, not the current ones.
+  const [randomBits, setRandomBits] = useState(0);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { toast } = useToast();
+  const [storedHidden, setHidden] = usePersistedState("musicPassphrase_hidden", false);
+  const hidden = storedHidden === true;
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  const clearCopied = () => {
+    clearTimeout(copiedTimer.current);
+    setCopiedIndex(null);
+  };
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+
+  const toggleHidden = () => {
+    setEditingIndex(null);
+    setHidden(!hidden);
+  };
 
   const optionValues = { addNumber, addSpecialChar, includeSpaces };
   const optionSetters = {
@@ -71,10 +120,12 @@ const Index = () => {
   };
 
   const mutation = useMutation({
-    mutationFn: generatePassphrases,
-    onSuccess: (passphrases) => {
-      setEditedPassphrases(passphrases);
+    mutationFn: generateWithRandomWords,
+    onSuccess: ({ passphrases, randomBits }) => {
+      setEditedPassphrases(passphrases.map((value) => ({ value, edited: false })));
+      setRandomBits(randomBits);
       setEditingIndex(null);
+      clearCopied();
       toast({
         title: "Success!",
         description: "Generated passphrases",
@@ -90,6 +141,7 @@ const Index = () => {
       console.error("Error generating passphrases:", error);
       setEditedPassphrases([]);
       setEditingIndex(null);
+      clearCopied();
       track("generate_error", {
         error_type: error instanceof TypeError ? "network" : "server",
       });
@@ -118,18 +170,16 @@ const Index = () => {
       addSpecialChar,
       includeSpaces,
       length,
+      randomWords,
     });
   };
 
   const copyToClipboard = async (text: string, index: number) => {
     try {
       await navigator.clipboard.writeText(text);
+      clearCopied();
       setCopiedIndex(index);
-      setTimeout(() => setCopiedIndex(null), 2000);
-      toast({
-        title: "Copied!",
-        description: "Passphrase copied to clipboard",
-      });
+      copiedTimer.current = setTimeout(() => setCopiedIndex(null), 4000);
       track("copy_passphrase", { passphrase_index: index });
     } catch (error) {
       console.error("Failed to copy:", error);
@@ -143,7 +193,8 @@ const Index = () => {
 
   const commitEdit = (value: string, index: number) => {
     const next = [...editedPassphrases];
-    next[index] = value.trim();
+    const trimmed = value.trim();
+    next[index] = { value: trimmed, edited: next[index].edited || trimmed !== next[index].value };
     setEditedPassphrases(next);
     setEditingIndex(null);
   };
@@ -199,7 +250,7 @@ const Index = () => {
             Music Passphrase
           </h1>
           <p className="text-muted-foreground text-lg font-light max-w-md mx-auto">
-            A free passphrase generator that turns your favorite artists into secure, memorable passphrases
+            A free passphrase generator that builds memorable passphrases from your favorite artists
           </p>
         </div>
 
@@ -284,6 +335,32 @@ const Index = () => {
                 </div>
               </div>
 
+              {/* Random Words */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="randomWords" className="text-sm font-medium text-purple-900/70">
+                    Add random words
+                  </Label>
+                  <select
+                    id="randomWords"
+                    value={randomWords}
+                    onChange={(e) => setRandomWords(clampWordCount(Number(e.target.value)))}
+                    disabled={mutation.isPending}
+                    aria-describedby="randomWords-help"
+                    className="h-11 min-w-[5rem] rounded-xl border border-purple-200/60 bg-white/80 px-3 text-base text-purple-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 disabled:opacity-50"
+                  >
+                    {Array.from({ length: MAX_RANDOM_WORDS + 1 }, (_, count) => (
+                      <option key={count} value={count}>
+                        {count}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p id="randomWords-help" className="text-xs text-purple-900/70">
+                  Chosen in your browser, never sent to us, and added on top of the length above.
+                </p>
+              </div>
+
               {/* Generate Button */}
               <Button
                 type="submit"
@@ -326,15 +403,28 @@ const Index = () => {
 
         {/* Results Section */}
         {!mutation.isError && editedPassphrases.length > 0 && (
-          <div className="space-y-3" aria-live="polite">
-            <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider px-1">
-              Your passphrases
-            </h2>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
+              <h2 className="whitespace-nowrap text-sm font-medium text-purple-900/70 uppercase tracking-wider">
+                Your passphrases
+              </h2>
+              <button
+                type="button"
+                onClick={toggleHidden}
+                className="inline-flex items-center gap-2 whitespace-nowrap min-h-[44px] px-3 rounded-lg text-sm font-medium text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+              >
+                {hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                {hidden ? "Show passphrases" : "Hide passphrases"}
+              </button>
+            </div>
+            <StrengthNote bits={randomBits} />
             <ul className="space-y-3">
-              {editedPassphrases.map((passphrase, index) => (
+              {editedPassphrases.map(({ value: passphrase, edited }, index) => (
                 <li
                   key={index}
-                  className="passphrase-row flex items-center p-4 bg-white/60 backdrop-blur-sm rounded-xl border border-purple-100/40 shadow-sm"
+                  className={`passphrase-row flex items-center p-4 bg-white/60 backdrop-blur-sm rounded-xl border shadow-sm ${
+                    copiedIndex === index ? "border-emerald-600" : "border-purple-100/40"
+                  }`}
                 >
                   {editingIndex === index ? (
                     <Input
@@ -346,15 +436,29 @@ const Index = () => {
                       className="flex-grow bg-white/80 rounded-lg border-purple-200"
                     />
                   ) : (
-                    <p className="flex-grow text-purple-900/80 font-mono text-base sm:text-lg break-all leading-relaxed">
-                      {passphrase}
-                    </p>
+                    <div className="flex-grow min-w-0">
+                      <p className="text-purple-900/80 font-mono text-base sm:text-lg [overflow-wrap:anywhere] leading-relaxed">
+                        {hidden ? (
+                          <>
+                            {/* Same length for every row, so the mask gives nothing away. */}
+                            <span aria-hidden="true">••••••••••••</span>
+                            <span className="sr-only">Passphrase {index + 1} hidden</span>
+                          </>
+                        ) : (
+                          passphrase
+                        )}
+                      </p>
+                      {edited && (
+                        <p className="text-xs text-orange-900">Edited by you: no strength estimate.</p>
+                      )}
+                    </div>
                   )}
                   <div className="flex items-center ml-3 gap-1">
                     <button
                       type="button"
                       onClick={() => setEditingIndex(index)}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      disabled={hidden}
+                      className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
                       aria-label={`Edit passphrase ${index + 1}`}
                     >
                       <Edit2 className="h-4 w-4" />
@@ -377,6 +481,11 @@ const Index = () => {
             </ul>
           </div>
         )}
+
+        {/* Always mounted so screen readers announce changes to it. */}
+        <p role="status" data-testid="copy-status" className="mt-3 min-h-[1.25rem] text-center text-sm font-medium text-purple-900">
+          {copiedIndex !== null && `Passphrase ${copiedIndex + 1} copied to clipboard.`}
+        </p>
 
         {/* Loading State */}
         {mutation.isPending && editedPassphrases.length === 0 && (

@@ -2,7 +2,7 @@
 
 ## 📋 Project Overview
 
-**Music Passphrase** is a modern web application built to generate secure, memorable passphrases using AI technology. This project uses LLMs via the OpenRouter API to create human-readable passphrases, built from real song titles by the music artist the user enters.
+**Music Passphrase** is a modern web application built to generate memorable passphrases using AI technology. This project uses LLMs via the OpenRouter API to create human-readable passphrases, built from real song titles by the music artist the user enters.
 
 This project is enhanced with **Task Master AI** for intelligent project management and development workflow optimization.
 
@@ -14,6 +14,8 @@ This project is enhanced with **Task Master AI** for intelligent project managem
   - Toggle to add special characters.
   - Toggle to include spaces.
   - Length slider (5 to 40 characters by default).
+  - 0 to 4 random words, picked in the browser with `crypto.getRandomValues` from the [EFF large wordlist](https://www.eff.org/dice) (7,776 words, by the Electronic Frontier Foundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and added after the artist part, on top of the length.
+- **Strength guidance**: song titles are guessable, so the estimate shown counts only the random parts (random words, number, symbol). Treat artist-based text as worth zero.
 - **Multiple Outputs**: Generates 5 passphrases per request.
 - **Copy to Clipboard**: One-click copying of generated passphrases.
 - **Responsive UI**: Modern, mobile-friendly interface.
@@ -137,7 +139,7 @@ VITE_MAX_PASSPHRASE_LENGTH=40
 - `npm run build:dev`: Builds the application in development mode
 - `npm run lint`: Lints the codebase using ESLint
 - `npm run typecheck`: Type-checks the app and Node configs
-- `npm test`: Runs the API unit tests (`api/_lib/*.test.ts`)
+- `npm test`: Runs the API unit tests (`api/_lib/*.test.ts`), then the page tests (`src/**/*.test.tsx`, Vitest and jsdom)
 - `npm run preview`: Serves the production build locally for preview
 
 ## 🤖 AI-Powered Development
@@ -265,4 +267,4 @@ This project is under the MIT License.
 
 ---
 
-_Generate secure, memorable passphrases from your favorite music artists with AI-powered intelligence._
+_Generate memorable passphrases from your favorite music artists with AI-powered intelligence._
