@@ -137,7 +137,7 @@ VITE_MAX_PASSPHRASE_LENGTH=40
 - `npm run build:dev`: Builds the application in development mode
 - `npm run lint`: Lints the codebase using ESLint
 - `npm run typecheck`: Type-checks the app and Node configs
-- `npm test`: Runs the API unit tests (`api/_lib/*.test.ts`)
+- `npm test`: Runs the API unit tests (`api/_lib/*.test.ts`), then the page tests (`src/**/*.test.tsx`, Vitest and jsdom)
 - `npm run preview`: Serves the production build locally for preview
 
 ## 🤖 AI-Powered Development
