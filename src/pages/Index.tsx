@@ -404,14 +404,14 @@ const Index = () => {
         {/* Results Section */}
         {!mutation.isError && editedPassphrases.length > 0 && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 px-1">
-              <h2 className="text-sm font-medium text-purple-900/70 uppercase tracking-wider">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
+              <h2 className="whitespace-nowrap text-sm font-medium text-purple-900/70 uppercase tracking-wider">
                 Your passphrases
               </h2>
               <button
                 type="button"
                 onClick={toggleHidden}
-                className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg text-sm font-medium text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                className="inline-flex items-center gap-2 whitespace-nowrap min-h-[44px] px-3 rounded-lg text-sm font-medium text-purple-700 hover:bg-purple-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
               >
                 {hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 {hidden ? "Show passphrases" : "Hide passphrases"}
